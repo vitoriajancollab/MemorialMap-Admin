@@ -1,10 +1,85 @@
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import './App.css'
+
+type Cemiterio = {
+  id: number
+  nome: string
+  cidade: string
+  estado: string
+  situacao: 'ativo' | 'inativo'
+}
 
 function App() {
   const [logado, setLogado] = useState(false)
   const [pagina, setPagina] = useState('inicio')
+
+  const [cemiterios, setCemiterios] = useState<Cemiterio[]>(() => {
+  const dadosSalvos = localStorage.getItem('cemiterios')
+
+  return dadosSalvos ? JSON.parse(dadosSalvos) : []
+})
+
+const [nome, setNome] = useState('')
+const [cidade, setCidade] = useState('')
+const [estado, setEstado] = useState('')
+const [situacao, setSituacao] = useState<'ativo' | 'inativo'>('ativo')
+
+const [mensagem, setMensagem] = useState('')
+
+useEffect(() => {
+  localStorage.setItem('cemiterios', JSON.stringify(cemiterios))
+}, [cemiterios])
+
+function cadastrarCemiterio(e: React.FormEvent<HTMLFormElement>) {
+  e.preventDefault()
+
+  const novoCemiterio: Cemiterio = {
+    id: Date.now(),
+    nome,
+    cidade,
+    estado,
+    situacao
+  }
+
+  setCemiterios([...cemiterios, novoCemiterio])
+
+  setNome('')
+  setCidade('')
+  setEstado('')
+  setSituacao('ativo')
+
+  setMensagem('Cemitério cadastrado com sucesso!')
+}
+
+function alterarSituacao(id: number) {
+  setCemiterios(
+    cemiterios.map(cemiterio =>
+      cemiterio.id === id
+        ? {
+            ...cemiterio,
+            situacao: cemiterio.situacao === 'ativo'
+              ? 'inativo'
+              : 'ativo'
+          }
+        : cemiterio
+    )
+  )
+}
+
+function excluirCemiterio(id: number) {
+  const confirmar = window.confirm(
+    'Deseja realmente excluir este cemitério?'
+  )
+
+  if (confirmar) {
+    setCemiterios(
+      cemiterios.filter(cemiterio => cemiterio.id !== id)
+    )
+
+    setMensagem('Cemitério excluído com sucesso!')
+  }
+}
 
   if (!logado) {
     return (
@@ -157,6 +232,14 @@ function App() {
               <option value="" disabled>
                 Selecione um cemitério
               </option>
+
+                 {cemiterios
+                 .filter(c => c.situacao === 'ativo')
+                 .map(c => (
+                <option key={c.id} value={c.id}>
+                {c.nome} - {c.cidade}/{c.estado}
+            </option>
+              ))}
             </select>
           </div>
 
