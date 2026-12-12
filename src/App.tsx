@@ -310,29 +310,78 @@ function App() {
   if (!logado) {
     return (
       <div className="tela-login">
+        <div className="login-detalhe login-detalhe-1"></div>
+        <div className="login-detalhe login-detalhe-2"></div>
+
         <div className="cartao-login">
-          <div className="login-logo">🕊️</div>
+          <div className="login-logo">
+            <span>🕊️</span>
+          </div>
 
-          <h1>MEMORIAL MAP</h1>
-          <p>Painel administrativo</p>
+          <div className="login-marca">
+            <h1>MEMORIAL MAP</h1>
+            <p>Painel administrativo</p>
+          </div>
 
-          <h2>Bem-vindo!</h2>
-          <p>Entre com suas credenciais para continuar.</p>
+          <div className="login-divisor"></div>
 
-          <form>
-            <label>Usuário</label>
-            <input type="text" placeholder="Digite seu usuário" />
+          <div className="login-boas-vindas">
+            <h2>Bem-vindo!</h2>
+            <p>
+              Acesse sua área administrativa e gerencie o sistema.
+            </p>
+          </div>
 
-            <label>Senha</label>
-            <input type="password" placeholder="Digite sua senha" />
+          <form className="form-login">
+            <div className="campo-login">
+              <label htmlFor="usuario">Usuário</label>
+
+              <div className="login-input">
+                <span className="login-input-icone">♙</span>
+
+                <input
+                  id="usuario"
+                  type="text"
+                  placeholder="Digite seu usuário"
+                  autoComplete="username"
+                />
+              </div>
+            </div>
+
+            <div className="campo-login">
+              <label htmlFor="senha">Senha</label>
+
+              <div className="login-input">
+                <span className="login-input-icone">♧</span>
+
+                <input
+                  id="senha"
+                  type="password"
+                  placeholder="Digite sua senha"
+                  autoComplete="current-password"
+                />
+              </div>
+            </div>
 
             <button
+              className="botao-login"
               type="button"
               onClick={() => setLogado(true)}
             >
-              Entrar
+              <span>Entrar no painel</span>
+              <span className="login-seta">→</span>
             </button>
           </form>
+
+          <div className="login-rodape">
+            <span className="login-rodape-linha"></span>
+            <p>MEMORIAL MAP</p>
+            <span className="login-rodape-linha"></span>
+          </div>
+
+          <p className="login-copyright">
+            © 2026 Memorial Map · Painel administrativo
+          </p>
         </div>
       </div>
     )
