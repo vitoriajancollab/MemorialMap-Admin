@@ -123,7 +123,7 @@ function normalizarCemiterio(dado: any): Cemiterio {
 function App() {
   const [logado, setLogado] = useState(false)
   const [pagina, setPagina] = useState('inicio')
-
+  const [menuAberto, setMenuAberto] = useState<string | null>(null)
   const [cemiterioSelecionado, setCemiterioSelecionado] =
     useState<number | null>(() => {
       const salvo = localStorage.getItem('cemiterioSelecionado')
@@ -476,7 +476,6 @@ function App() {
             <div className="campo-login">
               <label htmlFor="usuario">Usuário</label>
               <div className="login-input">
-                <span className="login-input-icone">♙</span>
                 <input id="usuario" type="text" placeholder="Digite seu usuário" autoComplete="username" />
               </div>
             </div>
@@ -484,7 +483,6 @@ function App() {
             <div className="campo-login">
               <label htmlFor="senha">Senha</label>
               <div className="login-input">
-                <span className="login-input-icone">♧</span>
                 <input id="senha" type="password" placeholder="Digite sua senha" autoComplete="current-password" />
               </div>
             </div>
@@ -502,10 +500,86 @@ function App() {
           </div>
 
           <p className="login-copyright">© 2026 Memorial Map · Painel administrativo</p>
+
+          
         </div>
       </div>
     )
   }
+
+ 
+type ItemMenu = {
+  id: string
+  texto: string
+  icone?: string
+  submenu?: {
+    id: string
+    texto: string
+    icone?: string
+  }[]
+}
+
+
+const itensMenu: ItemMenu[] = [
+  {
+    id: 'inicio',
+    texto: 'Início'
+  },
+
+  
+    
+{
+  id: 'cadastro',
+  texto: 'Cadastro e Controle',
+  submenu: [
+    { id: 'cemiterios', texto: 'Cemitérios', icone: '♟' },
+    { id: 'falecidos', texto: 'Falecidos', icone: '♟' },
+    { id: 'familiares', texto: 'Familiares', icone: '♟' },
+    { id: 'responsaveis', texto: 'Responsáveis', icone: '♟' },
+    { id: 'jazigos', texto: 'Jazigos', icone: '♥' },
+    { id: 'quadras', texto: 'Quadras, Lotes e Sepulturas', icone: '⌖' },
+    { id: 'historico', texto: 'Histórico de Sepultamentos', icone: '◷' },
+    { id: 'exumacoes', texto: 'Registro de Exumações', icone: '↗' },
+    { id: 'transferencias', texto: 'Transferências', icone: '⇄' }
+  ]
+},
+
+  
+
+
+//OPERAÇÃO
+   {
+  id: 'operacional',
+  texto: 'Gestão Operacional',
+  submenu: [
+    { id: 'agendamento', texto: 'Agendamento de Sepultamentos', icone: '▦' },
+    { id: 'entrada-saida', texto: 'Controle de Entrada e Saída', icone: '⇄' },
+    { id: 'guias', texto: 'Emissão de Guias', icone: '▤' },
+    { id: 'autorizacoes', texto: 'Autorizações', icone: '◈' },
+    { id: 'manutencao', texto: 'Manutenção dos Jazigos', icone: '⚒' },
+    { id: 'servicos', texto: 'Serviços Realizados', icone: '☑' }
+  ]
+},
+
+  //FINANCEIRO
+ {
+  id: 'financeiro',
+  texto: 'Gestão Financeira',
+  submenu: [
+    { id: 'taxas-manutencao', texto: 'Taxas de Manutenção', icone: '◎' },
+    { id: 'taxas-sepultamento', texto: 'Taxas de Sepultamento', icone: '◉' },
+    { id: 'contratos', texto: 'Contratos', icone: '▤' },
+    { id: 'parcelamentos', texto: 'Parcelamentos', icone: '▣' },
+    { id: 'recibos', texto: 'Recibos', icone: '▧' },
+    { id: 'inadimplencia', texto: 'Inadimplência', icone: '◷' },
+    { id: 'fluxo-financeiro', texto: 'Fluxo Financeiro', icone: '▥' }
+  ]
+},
+
+   { id: 'aprovacoes', texto: 'Aprovações' },
+  { id: 'usuarios', texto: 'Cadastrar usuários' },
+  { id: 'monitoramento', texto: 'Monitoramento' },
+]
 
   return (
     <div className="painel">
@@ -519,32 +593,75 @@ function App() {
           </div>
         </div>
 
-        <nav>
-          <p className="menu-titulo">MENU PRINCIPAL</p>
+       
 
-          {[
-            { id: 'inicio', simbolo: '⌂', texto: 'Início' },
-            { id: 'cemiterios', simbolo: '⚰', texto: 'Cemitérios' },
-            { id: 'responsaveis', simbolo: '♙', texto: 'Responsáveis' },
-            { id: 'aprovacoes', simbolo: '✓', texto: 'Aprovações' },
-            { id: 'usuarios', simbolo: '♙', texto: 'Gerenciar usuários' },
-            { id: 'monitoramento', texto: 'Monitoramento' }
-          ].map(item => (
-            <a
-              href="#"
-              key={item.id}
-              className={`menu-item ${pagina === item.id ? 'ativo' : ''}`}
-              onClick={e => {
-                e.preventDefault()
-                setPagina(item.id)
-                setMensagem('')
-              }}
-            >
-              <span>{item.simbolo}</span> {item.texto}
-              {item.id === 'aprovacoes' && <span className="quantidade">0</span>}
-            </a>
-          ))}
-        </nav>
+<nav className="menu-navegacao">
+
+  {itensMenu.map(item => (
+    <div key={item.id}>
+
+      {item.submenu ? (
+        <>
+          <a
+            href="#"
+            className="menu-grupo-titulo"
+            onClick={e => {
+              e.preventDefault()
+              setMenuAberto(
+                menuAberto === item.id ? null : item.id
+              )
+            }}
+          >
+            <span>{item.texto}</span>
+            <span className="seta-menu">
+              {menuAberto === item.id ? '⌃' : '⌄'}
+            </span>
+          </a>
+
+          {menuAberto === item.id && (
+            <div className="submenu">
+              {item.submenu.map(subitem => (
+                <a
+                  key={subitem.id}
+                  href="#"
+                  className={
+                    pagina === subitem.id ? 'menu-ativo' : ''
+                  }
+                  onClick={e => {
+                    e.preventDefault()
+                    setPagina(subitem.id)
+                    setMensagem('')
+                  }}
+                >
+                  <span className="menu-icone">
+                    {subitem.icone}
+                  </span>
+
+                  <span>{subitem.texto}</span>
+                </a>
+              ))}
+            </div>
+          )}
+        </>
+      ) : (
+        <a
+          href="#"
+          className={`menu-item ${pagina === item.id ? 'ativo' : ''}`}
+          onClick={e => {
+            e.preventDefault()
+            setPagina(item.id)
+            setMensagem('')
+          }}
+        >
+          {item.texto}
+        </a>
+      )}
+
+    </div>
+  ))}
+
+</nav>
+
 
         <div className="menu-rodape">
           <div className="avatar">A</div>
@@ -655,6 +772,30 @@ function App() {
             </div>
           </section>
 
+
+        ) : pagina === 'falecidos' ? (
+          /* CADASTRO DE FALECIDOS */
+          <section className="usuarios">
+            <header className="cabecalho">
+              <div>
+                <p className="subtitulo">CADASTRO E CONTROLE</p>
+                <h1>Gerenciar falecidos</h1>
+                <p className="descricao">
+                  Cadastre, consulte e gerencie os registros de pessoas falecidas.
+                </p>
+              </div>
+            </header>
+
+            <div className="cartao">
+              <h2>Cadastro de falecidos</h2>
+              <p>
+                Aqui serão exibidos os registros dos falecidos cadastrados no sistema.
+              </p>
+
+              <p>Nenhum falecido cadastrado.</p>
+            </div>
+          </section>
+
         ) : pagina === 'usuarios' ? (
           /* GERENCIAR USUÁRIOS */
           <section className="usuarios">
@@ -751,9 +892,8 @@ function App() {
           <section className="cemiterios">
             <header className="cabecalho">
               <div>
-                <p className="subtitulo">GESTÃO DE UNIDADES</p>
-                <h1>Gerenciar cemitérios</h1>
-                <p className="descricao">Cadastre e organize os cemitérios de cada cidade.</p>
+                <h1>Cadastrar cemitérios</h1>
+                <p className="descricao">Cadastre seu cemitérios </p>
               </div>
             </header>
 
