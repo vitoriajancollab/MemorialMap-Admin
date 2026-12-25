@@ -1195,5 +1195,51 @@ button {
   font-weight: 700;
 }
 
+.campo-formulario img {
+  width: 150px;
+  height: 150px;
+  object-fit: cover;
+  border-radius: 10px;
+  margin-top: 10px;
+}
 
+/* Botão para selecionar fotografia */
+.botao-fotografia {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 20px;
+  background-color: #2a4863;
+  color: #ffffff;
+  border: 1px solid #ffffff;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.3s;
+}
 
+.botao-fotografia:hover {
+  background-color: #344F6B;
+}
+
+/* Esconde o campo padrão do navegador */
+.input-fotografia {
+  display: none;
+}
+
+/* Prévia da fotografia */
+.campo-formulario img {
+  display: block;
+  width: 160px;
+  height: 160px;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 2px solid #D8B979;
+  margin-top: 15px;
+  
+}
+
+.campo-formulario label.botao-fotografia span {
+  color: #ffffff;
+}

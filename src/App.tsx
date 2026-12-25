@@ -188,14 +188,38 @@ function App() {
   const [nomeUsuario, setNomeUsuario] = useState('')
   const [senha, setSenha] = useState('')
   const [cemiterioId, setCemiterioId] = useState('')
-  const [tipoAcesso, setTipoAcesso] =
-    useState<'responsavel' | 'funcionario'>('responsavel')
+  const [tipoAcesso, setTipoAcesso] = useState<'responsavel' | 'funcionario'>('responsavel')
 
   const [mensagem, setMensagem] = useState('')
   const [pesquisaAcesso, setPesquisaAcesso] = useState('')
  
   //PERFIL DO USUARIO
     const [perfil, setPerfil] = useState<PerfilAcesso>('secretario')
+
+    //CADASTRAR DO FALECIDOS
+    const [dataNascimento, setDataNascimento] = useState('')
+    const [dataFalecimento, setDataFalecimento] = useState('')
+    const [nome, setNome] = useState('')
+    const [naturalidade, setNaturalidade] = useState('')
+    const [quadra, setQuadra] = useState('')
+    const [setor, setSetor] = useState('')
+    const [descricao, setDescricao] = useState ('')
+    const [fotografia, setFotografia] = useState<File | null>(null)
+    const [imagePreview, setImagePreview] = useState<string | null>(null)
+
+    useEffect(() => {
+  if (!fotografia) {
+    setImagePreview(null)
+    return
+  }
+
+  const url = URL.createObjectURL(fotografia)
+  setImagePreview(url)
+
+  return () => {
+    URL.revokeObjectURL(url)
+  }
+}, [fotografia])
 
   // SALVAR DADOS
   useEffect(() => {
@@ -785,12 +809,58 @@ const itensMenu: ItemMenu[] = [
                 </p>
               </div>
             </header>
+            
 
             <div className="cartao">
               <h2>Cadastro de falecidos</h2>
-              <p>
-                Aqui serão exibidos os registros dos falecidos cadastrados no sistema.
-              </p>
+             <form>
+              <div className="campo-formulario">
+                  <label>Nome completo</label>
+                  <input value={nome} onChange={e => setNome(e.target.value)} placeholder="Digite o nome completo" required />
+                </div>
+
+                 <div className="campo-formulario">
+                    <label>Data de Nascimento</label>
+                    <input type="date" value={dataNascimento} onChange={e => setDataNascimento(e.target.value)} />
+                  </div>
+
+                  <div className="campo-formulario">
+                    <label>Data de Falecimento</label>
+                    <input type="date" value={dataFalecimento} onChange={e => setDataFalecimento(e.target.value)} />
+                  </div>
+ 
+                   <div className="campo-formulario">
+                   <label htmlFor="naturalidade">Naturalidade:</label>
+                  <input  type="text" value={naturalidade} onChange={e => setNaturalidade(e.target.value)} placeholder="Digite uma cidade..."/>
+                  </div>
+
+                  <div className="campo-formulario">
+                    <label>Quadra</label>
+                    <input type="text" value={quadra} onChange={e => setQuadra(e.target.value)}  placeholder="Ex.: 2"/>
+                  </div>
+
+                   <div className="campo-formulario">
+                    <label>Setor</label>
+                    <input type="text" value={setor} onChange={e => setSetor(e.target.value)}  placeholder="Ex.: A"/>
+                  </div>
+
+                    <div className="campo-formulario">
+                    <label>Observação:</label>
+                    <textarea  value={descricao} onChange={e => setDescricao(e.target.value)}  rows={4} placeholder="Digite uma informação"/>
+                  </div>
+                     
+                  <div className="campo-formulario">
+                  <label>Fotografia do falecido</label>
+
+                 <label htmlFor="fotografia-input" className="botao-fotografia">
+                 <span>Selecionar fotografia</span>
+                 </label>
+
+                 <input id="fotografia-input"type="file" accept="image/*"onChange={e => setFotografia(e.target.files?.[0] ?? null)} className="input-fotografia" />
+                {imagePreview && (<img src={imagePreview}  alt="Prévia da fotografia"/>)}
+                </div>
+
+             </form>
 
               <p>Nenhum falecido cadastrado.</p>
             </div>
@@ -804,6 +874,7 @@ const itensMenu: ItemMenu[] = [
                 <p className="subtitulo">GESTÃO DE ACESSOS</p>
                 <h1>Gerenciar usuários</h1>
                 <p className="descricao">Crie e organize os acessos dos responsáveis pelos cemitérios.</p>
+                
               </div>
             </header>
 
