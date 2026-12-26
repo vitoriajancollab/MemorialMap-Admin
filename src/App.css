@@ -1242,4 +1242,59 @@ button {
 
 .campo-formulario label.botao-fotografia span {
   color: #ffffff;
+  font-size: 12;
+}
+
+.botao-cadastrar {
+  background-color: #142b45;
+  color: #ffffff;
+  border: 1px solid #ffffff;
+  padding: 13px 30px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.botao-cadastrar:hover {
+  background-color: #1d3b5c;
+  border-color: #f0d49a;
+  box-shadow: 0 4px 10px rgba(20, 43, 69, 0.20);
+  transform: translateY(-2px);
+}
+
+.botao-cadastrar:active {
+  transform: translateY(0);
+}
+
+.abas-falecidos {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 25px;
+  border-bottom: 1px solid #e2e6eb;
+  padding-bottom: 12px;
+}
+
+.aba {
+  background-color: #ffffff;
+  color: #142b45;
+  border: 1px solid #d8b979;
+  padding: 12px 24px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.aba:hover {
+  background-color: #f5f1e7;
+}
+
+.aba.ativa {
+  background-color: #142b45;
+  color: #ffffff;
+  border-color: #d8b979;
+  box-shadow: 0 3px 8px rgba(20, 43, 69, 0.18);
 }

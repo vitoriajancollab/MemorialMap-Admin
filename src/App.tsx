@@ -82,6 +82,18 @@ type Cemiterio = {
   situacao: 'ativo' | 'inativo' | 'interditado'
 }
 
+type Falecido = {
+  id: number
+  nome: string
+  dataNascimento: string
+  dataFalecimento: string
+  naturalidade: string
+  quadra: string
+  setor: string
+  descricao: string
+  fotografia: string | null
+}
+
 // Converte cadastros antigos para o formato atual
 function normalizarCemiterio(dado: any): Cemiterio {
   const status: StatusCemiterio =
@@ -124,10 +136,9 @@ function App() {
   const [logado, setLogado] = useState(false)
   const [pagina, setPagina] = useState('inicio')
   const [menuAberto, setMenuAberto] = useState<string | null>(null)
-  const [cemiterioSelecionado, setCemiterioSelecionado] =
-    useState<number | null>(() => {
-      const salvo = localStorage.getItem('cemiterioSelecionado')
-      return salvo ? Number(salvo) : null
+  const [cemiterioSelecionado, setCemiterioSelecionado] = useState<number | null>(() => {
+  const salvo = localStorage.getItem('cemiterioSelecionado')
+ return salvo ? Number(salvo) : null
     })
 
   const [cemiterios, setCemiterios] = useState<Cemiterio[]>(() => {
@@ -206,6 +217,74 @@ function App() {
     const [descricao, setDescricao] = useState ('')
     const [fotografia, setFotografia] = useState<File | null>(null)
     const [imagePreview, setImagePreview] = useState<string | null>(null)
+    const [falecidos, setFalecidos] = useState<Falecido[]>(() => {
+    try {
+    const dados = localStorage.getItem('falecidos')
+    return dados ? JSON.parse(dados) : []
+  } catch {
+    return []
+  }
+})
+   const [mensagemSucesso, setMensagemSucesso] = useState('')
+   const [abaFalecidos, setAbaFalecidos] = useState<'cadastro' | 'lista'>('cadastro')
+
+    async function cadastrarFalecido() {
+
+      if (!nome.trim()) {
+       setMensagemSucesso('Digite o nome completo do falecido.')
+       return
+      }
+      
+      let fotografiaBase64: string | null = null
+      if (fotografia) {
+      fotografiaBase64 = await converterImagemParaBase64(fotografia)
+      }
+
+      const novoFalecido: Falecido = {
+      id: Date.now(),
+      nome,
+      dataNascimento,
+      dataFalecimento,
+      naturalidade,
+      quadra,
+      setor,
+      descricao,
+      fotografia: fotografiaBase64     }
+
+      const listaAtualizada = [...falecidos, novoFalecido]
+      setFalecidos(listaAtualizada)
+      localStorage.setItem('falecidos', JSON.stringify(listaAtualizada))
+      setMensagemSucesso('Falecido cadastrado com sucesso!')
+
+     setNome('')
+     setDataNascimento('')
+     setDataFalecimento('')
+     setNaturalidade('')
+     setQuadra('')
+     setSetor('')
+     setDescricao('')
+     setFotografia(null)
+     setImagePreview(null)
+ 
+    }
+
+
+    function converterImagemParaBase64(arquivo: File): Promise<string> {
+    return new Promise((resolve, reject) => {
+
+    const leitor = new FileReader()
+
+    leitor.onload = () => {
+      resolve(leitor.result as string)
+    }
+
+    leitor.onerror = () => {
+      reject(new Error('Não foi possível ler a fotografia.'))
+    }
+
+    leitor.readAsDataURL(arquivo)
+  })
+}
 
     useEffect(() => {
   if (!fotografia) {
@@ -796,7 +875,6 @@ const itensMenu: ItemMenu[] = [
             </div>
           </section>
 
-
         ) : pagina === 'falecidos' ? (
           /* CADASTRO DE FALECIDOS */
           <section className="usuarios">
@@ -808,9 +886,19 @@ const itensMenu: ItemMenu[] = [
                   Cadastre, consulte e gerencie os registros de pessoas falecidas.
                 </p>
               </div>
-            </header>
+             </header>
             
+            <nav className="abas-falecidos">
+             <button type="button"  className={abaFalecidos === 'cadastro' ? 'aba ativa' : 'aba'} onClick={() => setAbaFalecidos('cadastro')}>
+             Cadastrar falecido
+            </button>
 
+             <button type="button" className={abaFalecidos === 'lista' ? 'aba ativa' : 'aba'} onClick={() => setAbaFalecidos('lista')}>
+              Falecidos cadastrados
+              </button>
+             </nav>
+ 
+            {abaFalecidos === 'cadastro' && (
             <div className="cartao">
               <h2>Cadastro de falecidos</h2>
              <form>
@@ -860,10 +948,42 @@ const itensMenu: ItemMenu[] = [
                 {imagePreview && (<img src={imagePreview}  alt="Prévia da fotografia"/>)}
                 </div>
 
-             </form>
+              <button type="button" onClick={() => cadastrarFalecido()}className="botao-cadastrar"> Cadastrar</button>
+              </form>
+              {mensagemSucesso && (<p className="mensagem-sucesso">{mensagemSucesso} </p>
+     )}            
+          </div>
+            )}
+            {abaFalecidos === 'lista' && (
+    <div className="cartao">
+    <h2>Falecidos cadastrados</h2>
 
-              <p>Nenhum falecido cadastrado.</p>
+    {falecidos.length === 0 ? (
+      <p>Nenhum falecido cadastrado.</p>
+    ) : (
+      <div className="lista-falecidos">
+        {falecidos.map(falecido => (
+
+          <div className="cartao-falecido" key={falecido.id}>
+           {falecido.fotografia && (
+           <img src={falecido.fotografia} alt={`Fotografia de ${falecido.nome}`} />
+             )}
+
+            <div className="informacoes-falecido">
+            <h3>{falecido.nome || 'Nome não informado'}</h3>
+              <p>
+                Nascimento: {falecido.dataNascimento || 'Não informado'}              </p>
+
+              <p>
+               Falecimento: {falecido.dataFalecimento || 'Não informado'}              </p>
             </div>
+
+          </div>
+        ))}
+      </div>
+    )}
+  </div>
+)}
           </section>
 
         ) : pagina === 'usuarios' ? (
