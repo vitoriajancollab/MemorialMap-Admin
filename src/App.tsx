@@ -18,6 +18,14 @@ type Usuario = {
   perfil: PerfilAcesso
 }
 
+type Responsavel = {
+  id: number
+  nomeCompleto: string
+  telefone: string
+  email: string
+  cemiterioId: number
+  situacao: 'ativo' | 'inativo'
+}
 type Permissao =
   | 'dashboard.visualizar'
   | 'cemiterios.visualizar'
@@ -89,7 +97,7 @@ type Falecido = {
   dataFalecimento: string
   naturalidade: string
   quadra: string
-  setor: string
+  lote: string
   descricao: string
   fotografia: string | null
 }
@@ -195,6 +203,21 @@ function App() {
     }
   })
 
+  // RESPONSÁVEIS
+const [responsaveis, setResponsaveis] = useState<Responsavel[]>(() => {
+  try {
+    const dados = localStorage.getItem('responsaveis')
+    return dados ? JSON.parse(dados) : []
+  } catch {
+    return []
+  }
+})
+
+  const [nomeResponsavel, setNomeResponsavel] = useState('')
+  const [telefoneResponsavel, setTelefoneResponsavel] = useState('')
+  const [emailResponsavel, setEmailResponsavel] = useState('')
+  const [cemiterioResponsavel, setCemiterioResponsavel] = useState<number | ''>('')
+
   const [nomeCompleto, setNomeCompleto] = useState('')
   const [nomeUsuario, setNomeUsuario] = useState('')
   const [senha, setSenha] = useState('')
@@ -203,6 +226,7 @@ function App() {
 
   const [mensagem, setMensagem] = useState('')
   const [pesquisaAcesso, setPesquisaAcesso] = useState('')
+  const [pesquisaResponsavel, setPesquisaResponsavel] = useState('')
  
   //PERFIL DO USUARIO
     const [perfil, setPerfil] = useState<PerfilAcesso>('secretario')
@@ -213,7 +237,7 @@ function App() {
     const [nome, setNome] = useState('')
     const [naturalidade, setNaturalidade] = useState('')
     const [quadra, setQuadra] = useState('')
-    const [setor, setSetor] = useState('')
+    const [lote, setLote] = useState('')
     const [descricao, setDescricao] = useState ('')
     const [fotografia, setFotografia] = useState<File | null>(null)
     const [imagePreview, setImagePreview] = useState<string | null>(null)
@@ -247,7 +271,7 @@ function App() {
       dataFalecimento,
       naturalidade,
       quadra,
-      setor,
+      lote,
       descricao,
       fotografia: fotografiaBase64     }
 
@@ -261,7 +285,7 @@ function App() {
      setDataFalecimento('')
      setNaturalidade('')
      setQuadra('')
-     setSetor('')
+     setLote('')
      setDescricao('')
      setFotografia(null)
      setImagePreview(null)
@@ -308,6 +332,10 @@ function App() {
   useEffect(() => {
     localStorage.setItem('usuarios', JSON.stringify(usuarios))
   }, [usuarios])
+
+  useEffect(() => {
+    localStorage.setItem('responsaveis', JSON.stringify(responsaveis))
+  }, [responsaveis])
 
   useEffect(() => {
     if (cemiterioSelecionado !== null) {
@@ -409,6 +437,35 @@ function App() {
 
     setMensagem('Cemitério cadastrado com sucesso!')
   }
+
+  function cadastrarResponsavel() {
+
+  if (!nomeResponsavel.trim()) {
+    alert('Digite o nome completo do responsável.')
+    return
+  }
+
+  if (!cemiterioResponsavel) {
+    alert('Selecione um cemitério.')
+    return
+  }
+
+  const novoResponsavel: Responsavel = {
+    id: Date.now(),
+    nomeCompleto: nomeResponsavel,
+    telefone: telefoneResponsavel,
+    email: emailResponsavel,
+    cemiterioId: cemiterioResponsavel,
+    situacao: 'ativo'
+  }
+
+  setResponsaveis([...responsaveis, novoResponsavel])
+
+  setNomeResponsavel('')
+  setTelefoneResponsavel('')
+  setEmailResponsavel('')
+  setCemiterioResponsavel('')
+}
 
   // ALTERAR SITUAÇÃO DO CEMITÉRIO
   function alterarSituacao(id: number) {
@@ -637,10 +694,9 @@ const itensMenu: ItemMenu[] = [
   submenu: [
     { id: 'cemiterios', texto: 'Cemitérios', icone: '♟' },
     { id: 'falecidos', texto: 'Falecidos', icone: '♟' },
-    { id: 'familiares', texto: 'Familiares', icone: '♟' },
     { id: 'responsaveis', texto: 'Responsáveis', icone: '♟' },
     { id: 'jazigos', texto: 'Jazigos', icone: '♥' },
-    { id: 'quadras', texto: 'Quadras, Lotes e Sepulturas', icone: '⌖' },
+    { id: 'quadras', texto: 'Quadras, Lote e Sepulturas', icone: '⌖' },
     { id: 'historico', texto: 'Histórico de Sepultamentos', icone: '◷' },
     { id: 'exumacoes', texto: 'Registro de Exumações', icone: '↗' },
     { id: 'transferencias', texto: 'Transferências', icone: '⇄' }
@@ -928,8 +984,8 @@ const itensMenu: ItemMenu[] = [
                   </div>
 
                    <div className="campo-formulario">
-                    <label>Setor</label>
-                    <input type="text" value={setor} onChange={e => setSetor(e.target.value)}  placeholder="Ex.: A"/>
+                    <label>Lote</label>
+                    <input type="text" value={lote} onChange={e => setLote(e.target.value)}  placeholder="Ex.: A"/>
                   </div>
 
                     <div className="campo-formulario">
@@ -1397,6 +1453,98 @@ const itensMenu: ItemMenu[] = [
           /* RESPONSÁVEIS */
           <section>
             <header className="cabecalho">
+              <div className="cartao">
+              <h2>Novo responsável</h2>
+
+              <div className="campo-formulario">
+               <label>Pesquisar responsável</label>
+               <input type="text"className="campo-pesquisa-responsavel"value={pesquisaResponsavel}onChange={e => setPesquisaResponsavel(e.target.value)} placeholder="Digite o nome do responsável..."/>              </div>
+              </div>
+
+              <div className="campo-formulario">
+               <label>Nome completo</label>
+               <input type="text"value={nomeResponsavel}onChange={e => setNomeResponsavel(e.target.value)}placeholder="Digite o nome completo" />
+              </div>
+
+              <div className="campo-formulario">
+                <label>Telefone</label>
+                <input type="tel" value={telefoneResponsavel} onChange={e => setTelefoneResponsavel(e.target.value)} placeholder="(00) 00000-0000" />
+                </div>
+              
+              <div className="campo-formulario">
+               <label>E-mail</label>
+               <input type="email" value={emailResponsavel} onChange={e => setEmailResponsavel(e.target.value)} placeholder="Digite o e-mail"/>
+              </div>
+
+              <div className="campo-formulario">
+                <label>Cemitério vinculado</label>
+                 <select value={cemiterioResponsavel}onChange={e => setCemiterioResponsavel(Number(e.target.value))}>
+                <option value="">Selecione um cemitério</option>
+                {cemiterios.map(c => (<option key={c.id} value={c.id}>  {c.nome_fantasia} </option>))}
+               </select>
+             </div> 
+
+            <button className="botao-cadastrar"onClick={cadastrarResponsavel}>
+              + Cadastrar responsável
+            </button>
+
+              <div>
+                <p className="subtitulo">GESTÃO DE ACESSOS</p>
+                <h1>Responsáveis</h1>
+                <p className="descricao">Consulte os responsáveis e funcionários cadastrados.</p>
+              </div>
+            </header>
+
+            <div className="cartao">
+            <h2>Responsáveis cadastrados</h2>
+
+               {responsaveis.length === 0 ? (
+             <p>Nenhum responsável cadastrado.</p>
+             ) : (
+            responsaveis.map(r => (
+           <article className="etapa" key={r.id}>
+           <div>
+          <strong>{r.nomeCompleto}</strong>
+
+          <p>Telefone: {r.telefone}</p>
+          <p>E-mail: {r.email}</p>
+
+          <p>
+            Cemitério: {
+              cemiterios.find(c => c.id === r.cemiterioId)?.nome_fantasia
+              || 'Cemitério não encontrado'
+            }
+          </p>
+
+          <p>Situação: {r.situacao}</p>
+        </div>
+      </article>
+    ))
+  )}
+</div>
+           </section>
+           
+           /* JAZIGOS*/
+           ) : pagina === 'jazigos' ? (
+           <section>
+            <header className="cabecalho">
+              <div>
+                <p className="subtitulo">GESTÃO CEMITÉRIO</p>
+                <h1>Jazigos</h1>
+                <p className="descricao">Consulte os jazigos disponíveis.</p>
+              </div>
+            </header>
+
+            <div className="cartao">
+              <h2>Jazigos livres</h2>
+             <p>Nenhum jazigo disponivel</p>
+            </div>
+          </section>
+
+          ) : pagina === 'quadras, lotes e sepultamento' ? (
+          /* QUADRAS, LOTES E SEPULTAMENTO */
+          <section>
+            <header className="cabecalho">
               <div>
                 <p className="subtitulo">GESTÃO DE ACESSOS</p>
                 <h1>Responsáveis</h1>
@@ -1406,23 +1554,12 @@ const itensMenu: ItemMenu[] = [
 
             <div className="cartao">
               <h2>Responsáveis cadastrados</h2>
-              {usuarios.filter(u => u.tipoAcesso === 'responsavel').length === 0 ? (
-                <p>Nenhum responsável cadastrado.</p>
-              ) : (
-                usuarios.filter(u => u.tipoAcesso === 'responsavel').map(u => (
-                  <article className="etapa" key={u.id}>
-                    <div>
-                      <strong>{u.nomeCompleto}</strong>
-                      <p>Usuário: {u.nomeUsuario}</p>
-                    </div>
-                  </article>
-                ))
-              )}
             </div>
           </section>
 
         ) : pagina === 'aprovacoes' ? (
-          /* APROVAÇÕES */
+
+           /* APROVAÇÕES */
           <section>
             <header className="cabecalho">
               <div>

@@ -1298,3 +1298,21 @@ button {
   border-color: #d8b979;
   box-shadow: 0 3px 8px rgba(20, 43, 69, 0.18);
 }
+
+.campo-pesquisa-responsavel {
+  display: block;
+  width: 100% !important;
+  max-width: none;
+  height: 41px;
+  padding: 0 12px;
+  border: 1px solid #dfe4ea;
+  border-radius: 9px;
+  font-size: 13px;
+  box-sizing: border-box;
+}
+
+.campo-formulario:has(.campo-pesquisa-responsavel) {
+  width: 100%;
+  max-width: 490px;
+  flex: 1;
+}
