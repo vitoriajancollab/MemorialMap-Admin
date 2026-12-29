@@ -204,7 +204,7 @@ function App() {
   })
 
   // RESPONSÁVEIS
-const [responsaveis, setResponsaveis] = useState<Responsavel[]>(() => {
+   const [responsaveis, setResponsaveis] = useState<Responsavel[]>(() => {
   try {
     const dados = localStorage.getItem('responsaveis')
     return dados ? JSON.parse(dados) : []
@@ -212,7 +212,8 @@ const [responsaveis, setResponsaveis] = useState<Responsavel[]>(() => {
     return []
   }
 })
-
+    
+  const [responsavelEditando, setResponsavelEditando] = useState<number | null>(null)
   const [nomeResponsavel, setNomeResponsavel] = useState('')
   const [telefoneResponsavel, setTelefoneResponsavel] = useState('')
   const [emailResponsavel, setEmailResponsavel] = useState('')
@@ -450,23 +451,54 @@ const [responsaveis, setResponsaveis] = useState<Responsavel[]>(() => {
     return
   }
 
-  const novoResponsavel: Responsavel = {
-    id: Date.now(),
-    nomeCompleto: nomeResponsavel,
-    telefone: telefoneResponsavel,
-    email: emailResponsavel,
-    cemiterioId: cemiterioResponsavel,
-    situacao: 'ativo'
+  let listaAtualizada: Responsavel[]
+
+  if (responsavelEditando !== null) {
+
+    listaAtualizada = responsaveis.map(r =>
+      r.id === responsavelEditando
+        ? {
+            ...r,
+            nomeCompleto: nomeResponsavel,
+            telefone: telefoneResponsavel,
+            email: emailResponsavel,
+            cemiterioId: cemiterioResponsavel
+          }
+        : r
+    )
+
+  } else {
+
+    const novoResponsavel: Responsavel = {
+      id: Date.now(),
+      nomeCompleto: nomeResponsavel,
+      telefone: telefoneResponsavel,
+      email: emailResponsavel,
+      cemiterioId: cemiterioResponsavel,
+      situacao: 'ativo'
+    }
+
+    listaAtualizada = [...responsaveis, novoResponsavel]
   }
 
-  setResponsaveis([...responsaveis, novoResponsavel])
+  setResponsaveis(listaAtualizada)
+  localStorage.setItem('responsaveis', JSON.stringify(listaAtualizada))
 
+  setResponsavelEditando(null)
   setNomeResponsavel('')
   setTelefoneResponsavel('')
   setEmailResponsavel('')
   setCemiterioResponsavel('')
 }
 
+function editarResponsavel(r: Responsavel) {
+  setResponsavelEditando(r.id)
+
+  setNomeResponsavel(r.nomeCompleto)
+  setTelefoneResponsavel(r.telefone)
+  setEmailResponsavel(r.email)
+  setCemiterioResponsavel(r.cemiterioId)
+}
   // ALTERAR SITUAÇÃO DO CEMITÉRIO
   function alterarSituacao(id: number) {
     setCemiterios(prev =>
@@ -679,15 +711,12 @@ type ItemMenu = {
   }[]
 }
 
-
 const itensMenu: ItemMenu[] = [
   {
     id: 'inicio',
     texto: 'Início'
   },
 
-  
-    
 {
   id: 'cadastro',
   texto: 'Cadastro e Controle',
@@ -702,9 +731,6 @@ const itensMenu: ItemMenu[] = [
     { id: 'transferencias', texto: 'Transferências', icone: '⇄' }
   ]
 },
-
-  
-
 
 //OPERAÇÃO
    {
@@ -751,8 +777,6 @@ const itensMenu: ItemMenu[] = [
             <p>Painel administrativo</p>
           </div>
         </div>
-
-       
 
 <nav className="menu-navegacao">
 
@@ -1452,48 +1476,86 @@ const itensMenu: ItemMenu[] = [
         ) : pagina === 'responsaveis' ? (
           /* RESPONSÁVEIS */
           <section>
-            <header className="cabecalho">
-              <div className="cartao">
-              <h2>Novo responsável</h2>
+          <div className="cartao cartao-novo-responsavel">
 
-              <div className="campo-formulario">
-               <label>Pesquisar responsável</label>
-               <input type="text"className="campo-pesquisa-responsavel"value={pesquisaResponsavel}onChange={e => setPesquisaResponsavel(e.target.value)} placeholder="Digite o nome do responsável..."/>              </div>
-              </div>
+  <h2>Novo responsável</h2>
 
-              <div className="campo-formulario">
-               <label>Nome completo</label>
-               <input type="text"value={nomeResponsavel}onChange={e => setNomeResponsavel(e.target.value)}placeholder="Digite o nome completo" />
-              </div>
+  <div className="campo-formulario">
+    <label>Pesquisar responsável</label>
+    <input
+      type="text"
+      className="campo-pesquisa-responsavel"
+      value={pesquisaResponsavel}
+      onChange={e => setPesquisaResponsavel(e.target.value)}
+      placeholder="Digite o nome do responsável..."
+    />
+  </div>
 
-              <div className="campo-formulario">
-                <label>Telefone</label>
-                <input type="tel" value={telefoneResponsavel} onChange={e => setTelefoneResponsavel(e.target.value)} placeholder="(00) 00000-0000" />
-                </div>
-              
-              <div className="campo-formulario">
-               <label>E-mail</label>
-               <input type="email" value={emailResponsavel} onChange={e => setEmailResponsavel(e.target.value)} placeholder="Digite o e-mail"/>
-              </div>
+  <div className="campo-formulario">
+    <label>Nome completo</label>
+    <input
+      type="text"
+      value={nomeResponsavel}
+      onChange={e => setNomeResponsavel(e.target.value)}
+      placeholder="Digite o nome completo"
+    />
+  </div>
 
-              <div className="campo-formulario">
-                <label>Cemitério vinculado</label>
-                 <select value={cemiterioResponsavel}onChange={e => setCemiterioResponsavel(Number(e.target.value))}>
-                <option value="">Selecione um cemitério</option>
-                {cemiterios.map(c => (<option key={c.id} value={c.id}>  {c.nome_fantasia} </option>))}
-               </select>
-             </div> 
+  <div className="campo-formulario">
+    <label>Telefone</label>
+    <input
+      type="tel"
+      value={telefoneResponsavel}
+      onChange={e => setTelefoneResponsavel(e.target.value)}
+      placeholder="(00) 00000-0000"
+    />
+  </div>
 
-            <button className="botao-cadastrar"onClick={cadastrarResponsavel}>
-              + Cadastrar responsável
-            </button>
+  <div className="campo-formulario">
+    <label>E-mail</label>
+    <input
+      type="email"
+      value={emailResponsavel}
+      onChange={e => setEmailResponsavel(e.target.value)}
+      placeholder="Digite o e-mail"
+    />
+  </div>
 
-              <div>
-                <p className="subtitulo">GESTÃO DE ACESSOS</p>
-                <h1>Responsáveis</h1>
-                <p className="descricao">Consulte os responsáveis e funcionários cadastrados.</p>
-              </div>
-            </header>
+  <div className="campo-formulario">
+    <label>Cemitério vinculado</label>
+    <select
+      value={cemiterioResponsavel}
+      onChange={e => setCemiterioResponsavel(Number(e.target.value))}
+    >
+      <option value="">Selecione um cemitério</option>
+      {cemiterios.map(c => (
+        <option key={c.id} value={c.id}>
+          {c.nome_fantasia}
+        </option>
+      ))}
+    </select>
+  </div>
+
+  <button
+    className="botao-cadastrar"
+    onClick={cadastrarResponsavel}
+  >
+   {responsavelEditando !== null
+  ? 'Salvar alterações'
+  : '+ Cadastrar responsável'}
+  </button>
+
+</div>
+
+<header className="cabecalho">
+  <div>
+    <p className="subtitulo">GESTÃO DE ACESSOS</p>
+    <h1>Responsáveis</h1>
+    <p className="descricao">
+      Consulte os responsáveis e funcionários cadastrados.
+    </p>
+  </div>
+</header>
 
             <div className="cartao">
             <h2>Responsáveis cadastrados</h2>
@@ -1501,25 +1563,32 @@ const itensMenu: ItemMenu[] = [
                {responsaveis.length === 0 ? (
              <p>Nenhum responsável cadastrado.</p>
              ) : (
-            responsaveis.map(r => (
-           <article className="etapa" key={r.id}>
-           <div>
-          <strong>{r.nomeCompleto}</strong>
+        responsaveis.map(r => (
+  <article className="etapa" key={r.id}>
+    <div>
+      <strong>{r.nomeCompleto}</strong>
 
-          <p>Telefone: {r.telefone}</p>
-          <p>E-mail: {r.email}</p>
+      <p>Telefone: {r.telefone}</p>
+      <p>E-mail: {r.email}</p>
 
-          <p>
-            Cemitério: {
-              cemiterios.find(c => c.id === r.cemiterioId)?.nome_fantasia
-              || 'Cemitério não encontrado'
-            }
-          </p>
+      <p>
+        Cemitério: {
+          cemiterios.find(c => c.id === r.cemiterioId)?.nome_fantasia
+          || 'Cemitério não encontrado'
+        }
+      </p>
 
-          <p>Situação: {r.situacao}</p>
-        </div>
-      </article>
-    ))
+      <p>Situação: {r.situacao}</p>
+
+      <button
+        className="botao-cadastrar"
+        onClick={() => editarResponsavel(r)}
+      >
+        Editar responsável
+      </button>
+    </div>
+  </article>
+))
   )}
 </div>
            </section>
