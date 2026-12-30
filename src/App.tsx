@@ -46,7 +46,7 @@ type Permissao =
   | 'configuracoes.visualizar'
   | 'configuracoes.editar'
 
-type Perfil ={
+type Perfil = {
   id: number
   nome: string
   descricao: string
@@ -98,8 +98,17 @@ type Falecido = {
   naturalidade: string
   quadra: string
   lote: string
+  jazigoId: number | null
   descricao: string
   fotografia: string | null
+}
+
+type Jazigo = {
+  id: number
+  cemiterioId: number
+  quadra: string
+  lote: string
+  capacidade: number
 }
 
 // Converte cadastros antigos para o formato atual
@@ -145,9 +154,9 @@ function App() {
   const [pagina, setPagina] = useState('inicio')
   const [menuAberto, setMenuAberto] = useState<string | null>(null)
   const [cemiterioSelecionado, setCemiterioSelecionado] = useState<number | null>(() => {
-  const salvo = localStorage.getItem('cemiterioSelecionado')
- return salvo ? Number(salvo) : null
-    })
+    const salvo = localStorage.getItem('cemiterioSelecionado')
+    return salvo ? Number(salvo) : null
+  })
 
   const [cemiterios, setCemiterios] = useState<Cemiterio[]>(() => {
     try {
@@ -204,15 +213,15 @@ function App() {
   })
 
   // RESPONSÁVEIS
-   const [responsaveis, setResponsaveis] = useState<Responsavel[]>(() => {
-  try {
-    const dados = localStorage.getItem('responsaveis')
-    return dados ? JSON.parse(dados) : []
-  } catch {
-    return []
-  }
-})
-    
+  const [responsaveis, setResponsaveis] = useState<Responsavel[]>(() => {
+    try {
+      const dados = localStorage.getItem('responsaveis')
+      return dados ? JSON.parse(dados) : []
+    } catch {
+      return []
+    }
+  })
+
   const [responsavelEditando, setResponsavelEditando] = useState<number | null>(null)
   const [nomeResponsavel, setNomeResponsavel] = useState('')
   const [telefoneResponsavel, setTelefoneResponsavel] = useState('')
@@ -228,44 +237,56 @@ function App() {
   const [mensagem, setMensagem] = useState('')
   const [pesquisaAcesso, setPesquisaAcesso] = useState('')
   const [pesquisaResponsavel, setPesquisaResponsavel] = useState('')
- 
+
   //PERFIL DO USUARIO
-    const [perfil, setPerfil] = useState<PerfilAcesso>('secretario')
+  const [perfil, setPerfil] = useState<PerfilAcesso>('secretario')
 
-    //CADASTRAR DO FALECIDOS
-    const [dataNascimento, setDataNascimento] = useState('')
-    const [dataFalecimento, setDataFalecimento] = useState('')
-    const [nome, setNome] = useState('')
-    const [naturalidade, setNaturalidade] = useState('')
-    const [quadra, setQuadra] = useState('')
-    const [lote, setLote] = useState('')
-    const [descricao, setDescricao] = useState ('')
-    const [fotografia, setFotografia] = useState<File | null>(null)
-    const [imagePreview, setImagePreview] = useState<string | null>(null)
-    const [falecidos, setFalecidos] = useState<Falecido[]>(() => {
+  //CADASTRAR DO FALECIDOS
+  const [dataNascimento, setDataNascimento] = useState('')
+  const [dataFalecimento, setDataFalecimento] = useState('')
+  const [nome, setNome] = useState('')
+  const [naturalidade, setNaturalidade] = useState('')
+  const [quadra, setQuadra] = useState('')
+  const [lote, setLote] = useState('')
+  const [jazigoId, setJazigoId] = useState<number | null>(null)
+  const [descricao, setDescricao] = useState('')
+  const [fotografia, setFotografia] = useState<File | null>(null)
+  const [imagePreview, setImagePreview] = useState<string | null>(null)
+  const [falecidos, setFalecidos] = useState<Falecido[]>(() => {
     try {
-    const dados = localStorage.getItem('falecidos')
-    return dados ? JSON.parse(dados) : []
-  } catch {
-    return []
-  }
-})
-   const [mensagemSucesso, setMensagemSucesso] = useState('')
-   const [abaFalecidos, setAbaFalecidos] = useState<'cadastro' | 'lista'>('cadastro')
+      const dados = localStorage.getItem('falecidos')
+      return dados ? JSON.parse(dados) : []
+    } catch {
+      return []
+    }
+  })
+  const [jazigos, setJazigos] = useState<Jazigo[]>(() => {
+    try {
+      const dados = localStorage.getItem('jazigos')
+      return dados ? JSON.parse(dados) : []
+    } catch {
+      return []
+    }
+  })
+  const [quadraJazigo, setQuadraJazigo] = useState('')
+  const [loteJazigo, setLoteJazigo] = useState('')
+  const [capacidadeJazigo, setCapacidadeJazigo] = useState('')
+  const [mensagemSucesso, setMensagemSucesso] = useState('')
+  const [abaFalecidos, setAbaFalecidos] = useState<'cadastro' | 'lista'>('cadastro')
 
-    async function cadastrarFalecido() {
+  async function cadastrarFalecido() {
 
-      if (!nome.trim()) {
-       setMensagemSucesso('Digite o nome completo do falecido.')
-       return
-      }
-      
-      let fotografiaBase64: string | null = null
-      if (fotografia) {
+    if (!nome.trim()) {
+      setMensagemSucesso('Digite o nome completo do falecido.')
+      return
+    }
+
+    let fotografiaBase64: string | null = null
+    if (fotografia) {
       fotografiaBase64 = await converterImagemParaBase64(fotografia)
-      }
+    }
 
-      const novoFalecido: Falecido = {
+    const novoFalecido: Falecido = {
       id: Date.now(),
       nome,
       dataNascimento,
@@ -273,57 +294,90 @@ function App() {
       naturalidade,
       quadra,
       lote,
+      jazigoId,
       descricao,
-      fotografia: fotografiaBase64     }
-
-      const listaAtualizada = [...falecidos, novoFalecido]
-      setFalecidos(listaAtualizada)
-      localStorage.setItem('falecidos', JSON.stringify(listaAtualizada))
-      setMensagemSucesso('Falecido cadastrado com sucesso!')
-
-     setNome('')
-     setDataNascimento('')
-     setDataFalecimento('')
-     setNaturalidade('')
-     setQuadra('')
-     setLote('')
-     setDescricao('')
-     setFotografia(null)
-     setImagePreview(null)
- 
+      fotografia: fotografiaBase64
     }
 
+    const listaAtualizada = [...falecidos, novoFalecido]
+    setFalecidos(listaAtualizada)
+    localStorage.setItem('falecidos', JSON.stringify(listaAtualizada))
+    setMensagemSucesso('Falecido cadastrado com sucesso!')
 
-    function converterImagemParaBase64(arquivo: File): Promise<string> {
+    setNome('')
+    setDataNascimento('')
+    setDataFalecimento('')
+    setNaturalidade('')
+    setQuadra('')
+    setLote('')
+    setDescricao('')
+    setFotografia(null)
+    setImagePreview(null)
+    setJazigoId(null)
+
+  }
+
+  function cadastrarJazigo() {
+
+    if (cemiterioSelecionado === null) {
+      setMensagemSucesso('Selecione um cemitério.')
+      return
+    }
+
+    if (!quadraJazigo.trim() || !loteJazigo.trim() || !capacidadeJazigo ||
+      Number(capacidadeJazigo) < 1
+    ) {
+      setMensagemSucesso('Preencha a quadra, o lote e uma capacidade válida.')
+      return
+    }
+
+    const novoJazigo: Jazigo = {
+      id: Date.now(),
+      cemiterioId: cemiterioSelecionado,
+      quadra: quadraJazigo,
+      lote: loteJazigo,
+      capacidade: Number(capacidadeJazigo)
+    }
+
+    setJazigos([...jazigos, novoJazigo])
+
+    setQuadraJazigo('')
+    setLoteJazigo('')
+    setCapacidadeJazigo('')
+    setMensagemSucesso('Jazigo cadastrado com sucesso!')
+  }
+
+
+  function converterImagemParaBase64(arquivo: File): Promise<string> {
     return new Promise((resolve, reject) => {
 
-    const leitor = new FileReader()
+      const leitor = new FileReader()
 
-    leitor.onload = () => {
-      resolve(leitor.result as string)
-    }
+      leitor.onload = () => {
+        resolve(leitor.result as string)
+      }
 
-    leitor.onerror = () => {
-      reject(new Error('Não foi possível ler a fotografia.'))
-    }
+      leitor.onerror = () => {
+        reject(new Error('Não foi possível ler a fotografia.'))
+      }
 
-    leitor.readAsDataURL(arquivo)
-  })
-}
-
-    useEffect(() => {
-  if (!fotografia) {
-    setImagePreview(null)
-    return
+      leitor.readAsDataURL(arquivo)
+    })
   }
 
-  const url = URL.createObjectURL(fotografia)
-  setImagePreview(url)
+  useEffect(() => {
+    if (!fotografia) {
+      setImagePreview(null)
+      return
+    }
 
-  return () => {
-    URL.revokeObjectURL(url)
-  }
-}, [fotografia])
+    const url = URL.createObjectURL(fotografia)
+    setImagePreview(url)
+
+    return () => {
+      URL.revokeObjectURL(url)
+    }
+  }, [fotografia])
 
   // SALVAR DADOS
   useEffect(() => {
@@ -337,6 +391,10 @@ function App() {
   useEffect(() => {
     localStorage.setItem('responsaveis', JSON.stringify(responsaveis))
   }, [responsaveis])
+
+  useEffect(() => {
+    localStorage.setItem('jazigos', JSON.stringify(jazigos))
+  }, [jazigos])
 
   useEffect(() => {
     if (cemiterioSelecionado !== null) {
@@ -441,64 +499,81 @@ function App() {
 
   function cadastrarResponsavel() {
 
-  if (!nomeResponsavel.trim()) {
-    alert('Digite o nome completo do responsável.')
-    return
-  }
+    if (!nomeResponsavel.trim()) {
+      alert('Digite o nome completo do responsável.')
+      return
+    }
 
-  if (!cemiterioResponsavel) {
-    alert('Selecione um cemitério.')
-    return
-  }
+    if (!cemiterioResponsavel) {
+      alert('Selecione um cemitério.')
+      return
+    }
 
-  let listaAtualizada: Responsavel[]
+    let listaAtualizada: Responsavel[]
 
-  if (responsavelEditando !== null) {
+    if (responsavelEditando !== null) {
 
-    listaAtualizada = responsaveis.map(r =>
-      r.id === responsavelEditando
-        ? {
+      listaAtualizada = responsaveis.map(r =>
+        r.id === responsavelEditando
+          ? {
             ...r,
             nomeCompleto: nomeResponsavel,
             telefone: telefoneResponsavel,
             email: emailResponsavel,
             cemiterioId: cemiterioResponsavel
           }
-        : r
-    )
+          : r
+      )
 
-  } else {
+    } else {
 
-    const novoResponsavel: Responsavel = {
-      id: Date.now(),
-      nomeCompleto: nomeResponsavel,
-      telefone: telefoneResponsavel,
-      email: emailResponsavel,
-      cemiterioId: cemiterioResponsavel,
-      situacao: 'ativo'
+      const novoResponsavel: Responsavel = {
+        id: Date.now(),
+        nomeCompleto: nomeResponsavel,
+        telefone: telefoneResponsavel,
+        email: emailResponsavel,
+        cemiterioId: cemiterioResponsavel,
+        situacao: 'ativo'
+      }
+
+      listaAtualizada = [...responsaveis, novoResponsavel]
     }
 
-    listaAtualizada = [...responsaveis, novoResponsavel]
+    setResponsaveis(listaAtualizada)
+    localStorage.setItem('responsaveis', JSON.stringify(listaAtualizada))
+
+    setResponsavelEditando(null)
+    setNomeResponsavel('')
+    setTelefoneResponsavel('')
+    setEmailResponsavel('')
+    setCemiterioResponsavel('')
   }
 
-  setResponsaveis(listaAtualizada)
-  localStorage.setItem('responsaveis', JSON.stringify(listaAtualizada))
+  function editarResponsavel(r: Responsavel) {
+    setResponsavelEditando(r.id)
 
-  setResponsavelEditando(null)
-  setNomeResponsavel('')
-  setTelefoneResponsavel('')
-  setEmailResponsavel('')
-  setCemiterioResponsavel('')
-}
+    setNomeResponsavel(r.nomeCompleto)
+    setTelefoneResponsavel(r.telefone)
+    setEmailResponsavel(r.email)
+    setCemiterioResponsavel(r.cemiterioId)
+  }
 
-function editarResponsavel(r: Responsavel) {
-  setResponsavelEditando(r.id)
+  function excluirResponsavel(id: number) {
+    const confirmar = window.confirm('Tem certeza de que deseja excluir este responsável?')
 
-  setNomeResponsavel(r.nomeCompleto)
-  setTelefoneResponsavel(r.telefone)
-  setEmailResponsavel(r.email)
-  setCemiterioResponsavel(r.cemiterioId)
-}
+    if (!confirmar) return
+
+    const listaAtualizada = responsaveis.filter(
+      r => r.id !== id
+    )
+
+    setResponsaveis(listaAtualizada)
+
+    localStorage.setItem(
+      'responsaveis',
+      JSON.stringify(listaAtualizada)
+    )
+  }
   // ALTERAR SITUAÇÃO DO CEMITÉRIO
   function alterarSituacao(id: number) {
     setCemiterios(prev =>
@@ -605,9 +680,9 @@ function editarResponsavel(r: Responsavel) {
       prev.map(u =>
         u.id === id
           ? {
-              ...u,
-              situacao: (u.situacao ?? 'ativo') === 'ativo' ? 'bloqueado' : 'ativo'
-            }
+            ...u,
+            situacao: (u.situacao ?? 'ativo') === 'ativo' ? 'bloqueado' : 'ativo'
+          }
           : u
       )
     )
@@ -693,78 +768,78 @@ function editarResponsavel(r: Responsavel) {
 
           <p className="login-copyright">© 2026 Memorial Map · Painel administrativo</p>
 
-          
+
         </div>
       </div>
     )
   }
 
- 
-type ItemMenu = {
-  id: string
-  texto: string
-  icone?: string
-  submenu?: {
+
+  type ItemMenu = {
     id: string
     texto: string
     icone?: string
-  }[]
-}
+    submenu?: {
+      id: string
+      texto: string
+      icone?: string
+    }[]
+  }
 
-const itensMenu: ItemMenu[] = [
-  {
-    id: 'inicio',
-    texto: 'Início'
-  },
+  const itensMenu: ItemMenu[] = [
+    {
+      id: 'inicio',
+      texto: 'Início'
+    },
 
-{
-  id: 'cadastro',
-  texto: 'Cadastro e Controle',
-  submenu: [
-    { id: 'cemiterios', texto: 'Cemitérios', icone: '♟' },
-    { id: 'falecidos', texto: 'Falecidos', icone: '♟' },
-    { id: 'responsaveis', texto: 'Responsáveis', icone: '♟' },
-    { id: 'jazigos', texto: 'Jazigos', icone: '♥' },
-    { id: 'quadras', texto: 'Quadras, Lote e Sepulturas', icone: '⌖' },
-    { id: 'historico', texto: 'Histórico de Sepultamentos', icone: '◷' },
-    { id: 'exumacoes', texto: 'Registro de Exumações', icone: '↗' },
-    { id: 'transferencias', texto: 'Transferências', icone: '⇄' }
+    {
+      id: 'cadastro',
+      texto: 'Cadastro e Controle',
+      submenu: [
+        { id: 'cemiterios', texto: 'Cemitérios', icone: '♟' },
+        { id: 'falecidos', texto: 'Falecidos', icone: '♟' },
+        { id: 'responsaveis', texto: 'Responsáveis', icone: '♟' },
+        { id: 'jazigos', texto: 'Jazigos', icone: '♥' },
+        { id: 'quadras', texto: 'Quadras, Lote e Sepulturas', icone: '⌖' },
+        { id: 'historico', texto: 'Histórico de Sepultamentos', icone: '◷' },
+        { id: 'exumacoes', texto: 'Registro de Exumações', icone: '↗' },
+        { id: 'transferencias', texto: 'Transferências', icone: '⇄' }
+      ]
+    },
+
+    //OPERAÇÃO
+    {
+      id: 'operacional',
+      texto: 'Gestão Operacional',
+      submenu: [
+        { id: 'agendamento', texto: 'Agendamento de Sepultamentos', icone: '▦' },
+        { id: 'entrada-saida', texto: 'Controle de Entrada e Saída', icone: '⇄' },
+        { id: 'guias', texto: 'Emissão de Guias', icone: '▤' },
+        { id: 'autorizacoes', texto: 'Autorizações', icone: '◈' },
+        { id: 'manutencao', texto: 'Manutenção dos Jazigos', icone: '⚒' },
+        { id: 'servicos', texto: 'Serviços Realizados', icone: '☑' }
+      ]
+    },
+
+    //FINANCEIRO
+    {
+      id: 'financeiro',
+      texto: 'Gestão Financeira',
+      submenu: [
+        { id: 'taxas-manutencao', texto: 'Taxas de Manutenção', icone: '◎' },
+        { id: 'taxas-sepultamento', texto: 'Taxas de Sepultamento', icone: '◉' },
+        { id: 'contratos', texto: 'Contratos', icone: '▤' },
+        { id: 'parcelamentos', texto: 'Parcelamentos', icone: '▣' },
+        { id: 'recibos', texto: 'Recibos', icone: '▧' },
+        { id: 'inadimplencia', texto: 'Inadimplência', icone: '◷' },
+        { id: 'fluxo-financeiro', texto: 'Fluxo Financeiro', icone: '▥' }
+      ]
+    },
+
+    { id: 'aprovacoes', texto: 'Aprovações' },
+    { id: 'usuarios', texto: 'Cadastrar usuários' },
+    { id: 'monitoramento', texto: 'Monitoramento' },
   ]
-},
-
-//OPERAÇÃO
-   {
-  id: 'operacional',
-  texto: 'Gestão Operacional',
-  submenu: [
-    { id: 'agendamento', texto: 'Agendamento de Sepultamentos', icone: '▦' },
-    { id: 'entrada-saida', texto: 'Controle de Entrada e Saída', icone: '⇄' },
-    { id: 'guias', texto: 'Emissão de Guias', icone: '▤' },
-    { id: 'autorizacoes', texto: 'Autorizações', icone: '◈' },
-    { id: 'manutencao', texto: 'Manutenção dos Jazigos', icone: '⚒' },
-    { id: 'servicos', texto: 'Serviços Realizados', icone: '☑' }
-  ]
-},
-
-  //FINANCEIRO
- {
-  id: 'financeiro',
-  texto: 'Gestão Financeira',
-  submenu: [
-    { id: 'taxas-manutencao', texto: 'Taxas de Manutenção', icone: '◎' },
-    { id: 'taxas-sepultamento', texto: 'Taxas de Sepultamento', icone: '◉' },
-    { id: 'contratos', texto: 'Contratos', icone: '▤' },
-    { id: 'parcelamentos', texto: 'Parcelamentos', icone: '▣' },
-    { id: 'recibos', texto: 'Recibos', icone: '▧' },
-    { id: 'inadimplencia', texto: 'Inadimplência', icone: '◷' },
-    { id: 'fluxo-financeiro', texto: 'Fluxo Financeiro', icone: '▥' }
-  ]
-},
-
-   { id: 'aprovacoes', texto: 'Aprovações' },
-  { id: 'usuarios', texto: 'Cadastrar usuários' },
-  { id: 'monitoramento', texto: 'Monitoramento' },
-]
 
   return (
     <div className="painel">
@@ -778,72 +853,72 @@ const itensMenu: ItemMenu[] = [
           </div>
         </div>
 
-<nav className="menu-navegacao">
+        <nav className="menu-navegacao">
 
-  {itensMenu.map(item => (
-    <div key={item.id}>
+          {itensMenu.map(item => (
+            <div key={item.id}>
 
-      {item.submenu ? (
-        <>
-          <a
-            href="#"
-            className="menu-grupo-titulo"
-            onClick={e => {
-              e.preventDefault()
-              setMenuAberto(
-                menuAberto === item.id ? null : item.id
-              )
-            }}
-          >
-            <span>{item.texto}</span>
-            <span className="seta-menu">
-              {menuAberto === item.id ? '⌃' : '⌄'}
-            </span>
-          </a>
+              {item.submenu ? (
+                <>
+                  <a
+                    href="#"
+                    className="menu-grupo-titulo"
+                    onClick={e => {
+                      e.preventDefault()
+                      setMenuAberto(
+                        menuAberto === item.id ? null : item.id
+                      )
+                    }}
+                  >
+                    <span>{item.texto}</span>
+                    <span className="seta-menu">
+                      {menuAberto === item.id ? '⌃' : '⌄'}
+                    </span>
+                  </a>
 
-          {menuAberto === item.id && (
-            <div className="submenu">
-              {item.submenu.map(subitem => (
+                  {menuAberto === item.id && (
+                    <div className="submenu">
+                      {item.submenu.map(subitem => (
+                        <a
+                          key={subitem.id}
+                          href="#"
+                          className={
+                            pagina === subitem.id ? 'menu-ativo' : ''
+                          }
+                          onClick={e => {
+                            e.preventDefault()
+                            setPagina(subitem.id)
+                            setMensagem('')
+                          }}
+                        >
+                          <span className="menu-icone">
+                            {subitem.icone}
+                          </span>
+
+                          <span>{subitem.texto}</span>
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                </>
+              ) : (
                 <a
-                  key={subitem.id}
                   href="#"
-                  className={
-                    pagina === subitem.id ? 'menu-ativo' : ''
-                  }
+                  className={`menu-item ${pagina === item.id ? 'ativo' : ''}`}
                   onClick={e => {
                     e.preventDefault()
-                    setPagina(subitem.id)
+                    setPagina(item.id)
                     setMensagem('')
                   }}
                 >
-                  <span className="menu-icone">
-                    {subitem.icone}
-                  </span>
-
-                  <span>{subitem.texto}</span>
+                  {item.texto}
                 </a>
-              ))}
+              )}
+
             </div>
-          )}
-        </>
-      ) : (
-        <a
-          href="#"
-          className={`menu-item ${pagina === item.id ? 'ativo' : ''}`}
-          onClick={e => {
-            e.preventDefault()
-            setPagina(item.id)
-            setMensagem('')
-          }}
-        >
-          {item.texto}
-        </a>
-      )}
+          ))}
 
-    </div>
-  ))}
-
-</nav>
+        </nav>
 
 
         <div className="menu-rodape">
@@ -966,28 +1041,28 @@ const itensMenu: ItemMenu[] = [
                   Cadastre, consulte e gerencie os registros de pessoas falecidas.
                 </p>
               </div>
-             </header>
-            
+            </header>
+
             <nav className="abas-falecidos">
-             <button type="button"  className={abaFalecidos === 'cadastro' ? 'aba ativa' : 'aba'} onClick={() => setAbaFalecidos('cadastro')}>
-             Cadastrar falecido
-            </button>
-
-             <button type="button" className={abaFalecidos === 'lista' ? 'aba ativa' : 'aba'} onClick={() => setAbaFalecidos('lista')}>
-              Falecidos cadastrados
+              <button type="button" className={abaFalecidos === 'cadastro' ? 'aba ativa' : 'aba'} onClick={() => setAbaFalecidos('cadastro')}>
+                Cadastrar falecido
               </button>
-             </nav>
- 
-            {abaFalecidos === 'cadastro' && (
-            <div className="cartao">
-              <h2>Cadastro de falecidos</h2>
-             <form>
-              <div className="campo-formulario">
-                  <label>Nome completo</label>
-                  <input value={nome} onChange={e => setNome(e.target.value)} placeholder="Digite o nome completo" required />
-                </div>
 
-                 <div className="campo-formulario">
+              <button type="button" className={abaFalecidos === 'lista' ? 'aba ativa' : 'aba'} onClick={() => setAbaFalecidos('lista')}>
+                Falecidos cadastrados
+              </button>
+            </nav>
+
+            {abaFalecidos === 'cadastro' && (
+              <div className="cartao">
+                <h2>Cadastro de falecidos</h2>
+                <form>
+                  <div className="campo-formulario">
+                    <label>Nome completo</label>
+                    <input value={nome} onChange={e => setNome(e.target.value)} placeholder="Digite o nome completo" required />
+                  </div>
+
+                  <div className="campo-formulario">
                     <label>Data de Nascimento</label>
                     <input type="date" value={dataNascimento} onChange={e => setDataNascimento(e.target.value)} />
                   </div>
@@ -996,74 +1071,90 @@ const itensMenu: ItemMenu[] = [
                     <label>Data de Falecimento</label>
                     <input type="date" value={dataFalecimento} onChange={e => setDataFalecimento(e.target.value)} />
                   </div>
- 
-                   <div className="campo-formulario">
-                   <label htmlFor="naturalidade">Naturalidade:</label>
-                  <input  type="text" value={naturalidade} onChange={e => setNaturalidade(e.target.value)} placeholder="Digite uma cidade..."/>
+
+                  <div className="campo-formulario">
+                    <label htmlFor="naturalidade">Naturalidade:</label>
+                    <input type="text" value={naturalidade} onChange={e => setNaturalidade(e.target.value)} placeholder="Digite uma cidade..." />
                   </div>
 
                   <div className="campo-formulario">
                     <label>Quadra</label>
-                    <input type="text" value={quadra} onChange={e => setQuadra(e.target.value)}  placeholder="Ex.: 2"/>
+                    <input type="text" value={quadra} onChange={e => setQuadra(e.target.value)} placeholder="Ex.: 2" />
                   </div>
 
-                   <div className="campo-formulario">
-                    <label>Lote</label>
-                    <input type="text" value={lote} onChange={e => setLote(e.target.value)}  placeholder="Ex.: A"/>
-                  </div>
-
-                    <div className="campo-formulario">
-                    <label>Observação:</label>
-                    <textarea  value={descricao} onChange={e => setDescricao(e.target.value)}  rows={4} placeholder="Digite uma informação"/>
-                  </div>
-                     
                   <div className="campo-formulario">
-                  <label>Fotografia do falecido</label>
+                    <label>Lote</label>
+                    <input type="text" value={lote} onChange={e => setLote(e.target.value)} placeholder="Ex.: A" />
+                  </div>
 
-                 <label htmlFor="fotografia-input" className="botao-fotografia">
-                 <span>Selecionar fotografia</span>
-                 </label>
+                  <div className="campo-formulario">
+                    <label>Jazigo</label>
+                    <select
+                      value={jazigoId ?? ''}
+                      onChange={e => setJazigoId(e.target.value ? Number(e.target.value) : null)}
+                    >
+                      <option value="">Selecione um jazigo</option>
+                      {jazigos.filter(j => j.cemiterioId === cemiterioSelecionado)
+                        .map(j => (
+                          <option key={j.id} value={j.id}>
+                            Quadra {j.quadra} - Lote {j.lote}
+                          </option>
+                        ))}
+                    </select>
+                  </div>
 
-                 <input id="fotografia-input"type="file" accept="image/*"onChange={e => setFotografia(e.target.files?.[0] ?? null)} className="input-fotografia" />
-                {imagePreview && (<img src={imagePreview}  alt="Prévia da fotografia"/>)}
-                </div>
+                  <div className="campo-formulario">
+                    <label>Observação:</label>
+                    <textarea value={descricao} onChange={e => setDescricao(e.target.value)} rows={4} placeholder="Digite uma informação" />
+                  </div>
 
-              <button type="button" onClick={() => cadastrarFalecido()}className="botao-cadastrar"> Cadastrar</button>
-              </form>
-              {mensagemSucesso && (<p className="mensagem-sucesso">{mensagemSucesso} </p>
-     )}            
-          </div>
+                  <div className="campo-formulario">
+                    <label>Fotografia do falecido</label>
+
+                    <label htmlFor="fotografia-input" className="botao-fotografia">
+                      <span>Selecionar fotografia</span>
+                    </label>
+
+                    <input id="fotografia-input" type="file" accept="image/*" onChange={e => setFotografia(e.target.files?.[0] ?? null)} className="input-fotografia" />
+                    {imagePreview && (<img src={imagePreview} alt="Prévia da fotografia" />)}
+                  </div>
+
+                  <button type="button" onClick={() => cadastrarFalecido()} className="botao-cadastrar"> Cadastrar</button>
+                </form>
+                {mensagemSucesso && (<p className="mensagem-sucesso">{mensagemSucesso} </p>
+                )}
+              </div>
             )}
             {abaFalecidos === 'lista' && (
-    <div className="cartao">
-    <h2>Falecidos cadastrados</h2>
+              <div className="cartao">
+                <h2>Falecidos cadastrados</h2>
 
-    {falecidos.length === 0 ? (
-      <p>Nenhum falecido cadastrado.</p>
-    ) : (
-      <div className="lista-falecidos">
-        {falecidos.map(falecido => (
+                {falecidos.length === 0 ? (
+                  <p>Nenhum falecido cadastrado.</p>
+                ) : (
+                  <div className="lista-falecidos">
+                    {falecidos.map(falecido => (
 
-          <div className="cartao-falecido" key={falecido.id}>
-           {falecido.fotografia && (
-           <img src={falecido.fotografia} alt={`Fotografia de ${falecido.nome}`} />
-             )}
+                      <div className="cartao-falecido" key={falecido.id}>
+                        {falecido.fotografia && (
+                          <img src={falecido.fotografia} alt={`Fotografia de ${falecido.nome}`} />
+                        )}
 
-            <div className="informacoes-falecido">
-            <h3>{falecido.nome || 'Nome não informado'}</h3>
-              <p>
-                Nascimento: {falecido.dataNascimento || 'Não informado'}              </p>
+                        <div className="informacoes-falecido">
+                          <h3>{falecido.nome || 'Nome não informado'}</h3>
+                          <p>
+                            Nascimento: {falecido.dataNascimento || 'Não informado'}              </p>
 
-              <p>
-               Falecimento: {falecido.dataFalecimento || 'Não informado'}              </p>
-            </div>
+                          <p>
+                            Falecimento: {falecido.dataFalecimento || 'Não informado'}              </p>
+                        </div>
 
-          </div>
-        ))}
-      </div>
-    )}
-  </div>
-)}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </section>
 
         ) : pagina === 'usuarios' ? (
@@ -1074,7 +1165,7 @@ const itensMenu: ItemMenu[] = [
                 <p className="subtitulo">GESTÃO DE ACESSOS</p>
                 <h1>Gerenciar usuários</h1>
                 <p className="descricao">Crie e organize os acessos dos responsáveis pelos cemitérios.</p>
-                
+
               </div>
             </header>
 
@@ -1116,18 +1207,18 @@ const itensMenu: ItemMenu[] = [
                   </select>
                 </div>
 
-                 <div className="campo-formulario">
-              <label>Perfil de acesso</label>
-            <select
-             value={perfil}
-             onChange={e => setPerfil(e.target.value as PerfilAcesso)}
-             >
-              <option value="gestor">Gestor</option>
-              <option value="secretario">Secretário</option>
-              <option value="ti">TI</option>
-              <option value="funcionario">Funcionário</option>
-              </select>
-             </div>
+                <div className="campo-formulario">
+                  <label>Perfil de acesso</label>
+                  <select
+                    value={perfil}
+                    onChange={e => setPerfil(e.target.value as PerfilAcesso)}
+                  >
+                    <option value="gestor">Gestor</option>
+                    <option value="secretario">Secretário</option>
+                    <option value="ti">TI</option>
+                    <option value="funcionario">Funcionário</option>
+                  </select>
+                </div>
                 <button type="submit">Criar usuário</button>
               </form>
             </div>
@@ -1476,141 +1567,183 @@ const itensMenu: ItemMenu[] = [
         ) : pagina === 'responsaveis' ? (
           /* RESPONSÁVEIS */
           <section>
-          <div className="cartao cartao-novo-responsavel">
+            <div className="cartao cartao-novo-responsavel">
 
-  <h2>Novo responsável</h2>
+              <h2>Novo responsável</h2>
 
-  <div className="campo-formulario">
-    <label>Pesquisar responsável</label>
-    <input
-      type="text"
-      className="campo-pesquisa-responsavel"
-      value={pesquisaResponsavel}
-      onChange={e => setPesquisaResponsavel(e.target.value)}
-      placeholder="Digite o nome do responsável..."
-    />
-  </div>
+              <div className="campo-formulario">
+                <label>Pesquisar responsável</label>
+                <input
+                  type="text"
+                  className="campo-pesquisa-responsavel"
+                  value={pesquisaResponsavel}
+                  onChange={e => setPesquisaResponsavel(e.target.value)}
+                  placeholder="Digite o nome do responsável..."
+                />
+              </div>
 
-  <div className="campo-formulario">
-    <label>Nome completo</label>
-    <input
-      type="text"
-      value={nomeResponsavel}
-      onChange={e => setNomeResponsavel(e.target.value)}
-      placeholder="Digite o nome completo"
-    />
-  </div>
+              <div className="campo-formulario">
+                <label>Nome completo</label>
+                <input
+                  type="text"
+                  value={nomeResponsavel}
+                  onChange={e => setNomeResponsavel(e.target.value)}
+                  placeholder="Digite o nome completo"
+                />
+              </div>
 
-  <div className="campo-formulario">
-    <label>Telefone</label>
-    <input
-      type="tel"
-      value={telefoneResponsavel}
-      onChange={e => setTelefoneResponsavel(e.target.value)}
-      placeholder="(00) 00000-0000"
-    />
-  </div>
+              <div className="campo-formulario">
+                <label>Telefone</label>
+                <input
+                  type="tel"
+                  value={telefoneResponsavel}
+                  onChange={e => setTelefoneResponsavel(e.target.value)}
+                  placeholder="(00) 00000-0000"
+                />
+              </div>
 
-  <div className="campo-formulario">
-    <label>E-mail</label>
-    <input
-      type="email"
-      value={emailResponsavel}
-      onChange={e => setEmailResponsavel(e.target.value)}
-      placeholder="Digite o e-mail"
-    />
-  </div>
+              <div className="campo-formulario">
+                <label>E-mail</label>
+                <input
+                  type="email"
+                  value={emailResponsavel}
+                  onChange={e => setEmailResponsavel(e.target.value)}
+                  placeholder="Digite o e-mail"
+                />
+              </div>
 
-  <div className="campo-formulario">
-    <label>Cemitério vinculado</label>
-    <select
-      value={cemiterioResponsavel}
-      onChange={e => setCemiterioResponsavel(Number(e.target.value))}
-    >
-      <option value="">Selecione um cemitério</option>
-      {cemiterios.map(c => (
-        <option key={c.id} value={c.id}>
-          {c.nome_fantasia}
-        </option>
-      ))}
-    </select>
-  </div>
+              <div className="campo-formulario">
+                <label>Cemitério vinculado</label>
+                <select
+                  value={cemiterioResponsavel}
+                  onChange={e => setCemiterioResponsavel(Number(e.target.value))}
+                >
+                  <option value="">Selecione um cemitério</option>
+                  {cemiterios.map(c => (
+                    <option key={c.id} value={c.id}>
+                      {c.nome_fantasia}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-  <button
-    className="botao-cadastrar"
-    onClick={cadastrarResponsavel}
-  >
-   {responsavelEditando !== null
-  ? 'Salvar alterações'
-  : '+ Cadastrar responsável'}
-  </button>
+              <button className="botao-cadastrar" onClick={cadastrarResponsavel}>
+                {responsavelEditando !== null
+                  ? 'Salvar alterações'
+                  : '+ Cadastrar responsável'}
+              </button>
 
-</div>
+            </div>
 
-<header className="cabecalho">
-  <div>
-    <p className="subtitulo">GESTÃO DE ACESSOS</p>
-    <h1>Responsáveis</h1>
-    <p className="descricao">
-      Consulte os responsáveis e funcionários cadastrados.
-    </p>
-  </div>
-</header>
-
-            <div className="cartao">
-            <h2>Responsáveis cadastrados</h2>
-
-               {responsaveis.length === 0 ? (
-             <p>Nenhum responsável cadastrado.</p>
-             ) : (
-        responsaveis.map(r => (
-  <article className="etapa" key={r.id}>
-    <div>
-      <strong>{r.nomeCompleto}</strong>
-
-      <p>Telefone: {r.telefone}</p>
-      <p>E-mail: {r.email}</p>
-
-      <p>
-        Cemitério: {
-          cemiterios.find(c => c.id === r.cemiterioId)?.nome_fantasia
-          || 'Cemitério não encontrado'
-        }
-      </p>
-
-      <p>Situação: {r.situacao}</p>
-
-      <button
-        className="botao-cadastrar"
-        onClick={() => editarResponsavel(r)}
-      >
-        Editar responsável
-      </button>
-    </div>
-  </article>
-))
-  )}
-</div>
-           </section>
-           
-           /* JAZIGOS*/
-           ) : pagina === 'jazigos' ? (
-           <section>
             <header className="cabecalho">
               <div>
-                <p className="subtitulo">GESTÃO CEMITÉRIO</p>
-                <h1>Jazigos</h1>
-                <p className="descricao">Consulte os jazigos disponíveis.</p>
+                <p className="subtitulo">GESTÃO DE ACESSOS</p>
+                <h1>Responsáveis</h1>
+                <p className="descricao">
+                  Consulte os responsáveis e funcionários cadastrados.
+                </p>
               </div>
             </header>
 
             <div className="cartao">
-              <h2>Jazigos livres</h2>
-             <p>Nenhum jazigo disponivel</p>
+              <h2>Responsáveis cadastrados</h2>
+
+              {responsaveis.length === 0 ? (
+                <p>Nenhum responsável cadastrado.</p>
+              ) : (
+                responsaveis.map(r => (
+                  <article className="etapa" key={r.id}>
+                    <div>
+                      <strong>{r.nomeCompleto}</strong>
+
+                      <p>Telefone: {r.telefone}</p>
+                      <p>E-mail: {r.email}</p>
+
+                      <p>
+                        Cemitério: {
+                          cemiterios.find(c => c.id === r.cemiterioId)?.nome_fantasia
+                          || 'Cemitério não encontrado'
+                        }
+                      </p>
+
+                      <p>Situação: {r.situacao}</p>
+
+                      < div className="acoes-responsavel">
+                        <button className="botao-cadastrar" onClick={() => editarResponsavel(r)} >  Editar responsável</button>
+                        <button className="botao-excluir" onClick={() => excluirResponsavel(r.id)} >Excluir Responsável</button>
+                      </div>
+                    </div>
+                  </article>
+                ))
+              )}
             </div>
           </section>
 
-          ) : pagina === 'quadras, lotes e sepultamento' ? (
+          /* JAZIGOS*/
+        ) : pagina === 'jazigos' ? (
+          <section>
+            <div className="cartao">
+              <h2>Novo jazigo</h2>
+
+              <div className="campo-formulario">
+                <label>Quadra</label>
+                <input
+                  type="text"
+                  value={quadraJazigo}
+                  onChange={(e) => setQuadraJazigo(e.target.value)}
+                  placeholder="Digite a quadra"
+                />
+              </div>
+
+              <div className="campo-formulario">
+                <label>Lote</label>
+                <input
+                  type="text"
+                  value={loteJazigo}
+                  onChange={(e) => setLoteJazigo(e.target.value)}
+                  placeholder="Digite o lote"
+                />
+              </div>
+
+              <div className="campo-formulario">
+                <label>Capacidade</label>
+                <input type="number" min="1" value={capacidadeJazigo} onChange={(e) => setCapacidadeJazigo(e.target.value)} placeholder="Nº de pessoas" /></div>
+              <div className="cartao">
+                <h2>Jazigos cadastrados</h2>
+
+                {jazigos.filter(j => j.cemiterioId === cemiterioSelecionado).length === 0 ? (
+                  <p>Nenhum jazigo cadastrado.</p>
+                ) : (
+                  jazigos
+                    .filter(j => j.cemiterioId === cemiterioSelecionado)
+                    .map(j => (
+                      <article className="etapa" key={j.id}>
+                        <div>
+                          <strong>Jazigo #{j.id}</strong>
+                           
+                           <div className="campos-jazigo">
+                          <p>Quadra: {j.quadra}</p>
+                          <p>Lote: {j.lote}</p>
+                          <p>Capacidade: {j.capacidade} pessoas</p>
+                          </div>
+                          <p>
+                            Situação: {
+                              falecidos.some(f => f.jazigoId === j.id)
+                                ? 'Ocupado'
+                                : 'Livre'
+                            }
+                          </p>
+                        </div>
+                      </article>
+                    ))
+                )}
+              </div>
+
+              <button className="botao-cadastrar" onClick={cadastrarJazigo} >  Cadastrar jazigo</button>
+            </div>
+          </section>
+
+        ) : pagina === 'quadras, lotes e sepultamento' ? (
           /* QUADRAS, LOTES E SEPULTAMENTO */
           <section>
             <header className="cabecalho">
@@ -1628,7 +1761,7 @@ const itensMenu: ItemMenu[] = [
 
         ) : pagina === 'aprovacoes' ? (
 
-           /* APROVAÇÕES */
+          /* APROVAÇÕES */
           <section>
             <header className="cabecalho">
               <div>

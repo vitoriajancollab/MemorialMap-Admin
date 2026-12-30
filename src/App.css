@@ -478,7 +478,6 @@ button {
   grid-column: 1 / -1;
   margin: 0;
 }
-
 .cartao-novo-responsavel .campo-formulario {
   min-width: 0;
   width: 100%;
@@ -1358,4 +1357,16 @@ button {
   width: 100%;
   max-width: 490px;
   flex: 1;
+}
+
+.acoes-responsavel {
+  display: flex;
+  gap: 10px;
+}
+
+.campos-jazigo {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  align-items: end;
 }
