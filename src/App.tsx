@@ -111,6 +111,8 @@ type Jazigo = {
   capacidade: number
 }
 
+
+
 // Converte cadastros antigos para o formato atual
 function normalizarCemiterio(dado: any): Cemiterio {
   const status: StatusCemiterio =
@@ -268,6 +270,8 @@ function App() {
       return []
     }
   })
+
+  const [mostrarJazigos, setMostrarJazigos] = useState(true)
   const [quadraJazigo, setQuadraJazigo] = useState('')
   const [loteJazigo, setLoteJazigo] = useState('')
   const [capacidadeJazigo, setCapacidadeJazigo] = useState('')
@@ -281,6 +285,25 @@ function App() {
       return
     }
 
+    if (jazigoId !== null) {
+      const jazigoSelecionado = jazigos.find(
+        j => j.id === jazigoId
+      )
+
+      if (!jazigoSelecionado) {
+        setMensagemSucesso('Jazigo não encontrado.')
+        return
+      }
+
+      const ocupacao = falecidos.filter(
+        f => f.jazigoId === jazigoId
+      ).length
+
+      if (ocupacao >= jazigoSelecionado.capacidade) {
+        setMensagemSucesso('Este jazigo atingiu sua capacidade máxima.')
+        return
+      }
+    }
     let fotografiaBase64: string | null = null
     if (fotografia) {
       fotografiaBase64 = await converterImagemParaBase64(fotografia)
@@ -340,12 +363,12 @@ function App() {
     }
 
     setJazigos([...jazigos, novoJazigo])
-
     setQuadraJazigo('')
     setLoteJazigo('')
     setCapacidadeJazigo('')
     setMensagemSucesso('Jazigo cadastrado com sucesso!')
   }
+
 
 
   function converterImagemParaBase64(arquivo: File): Promise<string> {
@@ -395,6 +418,7 @@ function App() {
   useEffect(() => {
     localStorage.setItem('jazigos', JSON.stringify(jazigos))
   }, [jazigos])
+
 
   useEffect(() => {
     if (cemiterioSelecionado !== null) {
@@ -798,9 +822,8 @@ function App() {
       submenu: [
         { id: 'cemiterios', texto: 'Cemitérios', icone: '♟' },
         { id: 'falecidos', texto: 'Falecidos', icone: '♟' },
-        { id: 'responsaveis', texto: 'Responsáveis', icone: '♟' },
         { id: 'jazigos', texto: 'Jazigos', icone: '♥' },
-        { id: 'quadras', texto: 'Quadras, Lote e Sepulturas', icone: '⌖' },
+        { id: 'responsaveis', texto: 'Responsáveis', icone: '♟' },
         { id: 'historico', texto: 'Histórico de Sepultamentos', icone: '◷' },
         { id: 'exumacoes', texto: 'Registro de Exumações', icone: '↗' },
         { id: 'transferencias', texto: 'Transferências', icone: '⇄' }
@@ -1089,17 +1112,33 @@ function App() {
 
                   <div className="campo-formulario">
                     <label>Jazigo</label>
+
                     <select
                       value={jazigoId ?? ''}
                       onChange={e => setJazigoId(e.target.value ? Number(e.target.value) : null)}
                     >
                       <option value="">Selecione um jazigo</option>
-                      {jazigos.filter(j => j.cemiterioId === cemiterioSelecionado)
-                        .map(j => (
-                          <option key={j.id} value={j.id}>
-                            Quadra {j.quadra} - Lote {j.lote}
-                          </option>
-                        ))}
+
+                      {jazigos
+                        .filter(j => j.cemiterioId === cemiterioSelecionado)
+                        .map(j => {
+                          const ocupacao = falecidos.filter(
+                            f => f.jazigoId === j.id
+                          ).length
+
+                          const disponiveis = j.capacidade - ocupacao
+
+                          return (
+                            <option
+                              key={j.id}
+                              value={j.id}
+                              disabled={disponiveis <= 0}
+                            >
+                              Quadra {j.quadra} - Lote {j.lote}
+                              {' '}({disponiveis} vagas disponíveis)
+                            </option>
+                          )
+                        })}
                     </select>
                   </div>
 
@@ -1710,52 +1749,77 @@ function App() {
                 <input type="number" min="1" value={capacidadeJazigo} onChange={(e) => setCapacidadeJazigo(e.target.value)} placeholder="Nº de pessoas" /></div>
               <div className="cartao">
                 <h2>Jazigos cadastrados</h2>
+                <button className="botao-cadastrar" onClick={() => setMostrarJazigos(!mostrarJazigos)}>
+                  {mostrarJazigos ? 'Ocultar jazigos' : 'Mostrar jazigos'}
+                </button>
 
-                {jazigos.filter(j => j.cemiterioId === cemiterioSelecionado).length === 0 ? (
-                  <p>Nenhum jazigo cadastrado.</p>
-                ) : (
-                  jazigos
-                    .filter(j => j.cemiterioId === cemiterioSelecionado)
-                    .map(j => (
-                      <article className="etapa" key={j.id}>
-                        <div>
-                          <strong>Jazigo #{j.id}</strong>
-                           
-                           <div className="campos-jazigo">
-                          <p>Quadra: {j.quadra}</p>
-                          <p>Lote: {j.lote}</p>
-                          <p>Capacidade: {j.capacidade} pessoas</p>
-                          </div>
-                          <p>
-                            Situação: {
-                              falecidos.some(f => f.jazigoId === j.id)
-                                ? 'Ocupado'
-                                : 'Livre'
-                            }
-                          </p>
-                        </div>
-                      </article>
-                    ))
+
+                {mostrarJazigos && (
+                  <>
+                    {jazigos.filter(j => j.cemiterioId === cemiterioSelecionado).length === 0 ? (
+                      <p>Nenhum jazigo cadastrado.</p>
+                    ) : (
+                      jazigos
+                        .filter(j => j.cemiterioId === cemiterioSelecionado)
+                        .map(j => {
+                          const ocupacao = falecidos.filter(
+                            f => f.jazigoId === j.id
+                          ).length
+
+                          const disponiveis = j.capacidade - ocupacao
+
+                          const percentualOcupacao = j.capacidade > 0
+                            ? Math.min((ocupacao / j.capacidade) * 100, 100)
+                            : 0
+
+                          return (
+                            <article className="etapa" key={j.id}>
+                              <div>
+                                <strong>Jazigo #{j.id}</strong>
+
+                                <div className="campos-jazigo">
+                                  <p>Quadra: {j.quadra}</p>
+                                  <p>Lote: {j.lote}</p>
+                                  <p>Capacidade total: {j.capacidade} pessoas</p>
+                                  <p>Ocupadas: {ocupacao} pessoas</p>
+                                  <p>Vagas disponíveis: {disponiveis}</p>
+
+                                  <div className="barra-ocupacao">
+                                    <div
+                                      className={`barra-ocupacao-preenchida ${percentualOcupacao === 0
+                                          ? 'ocupacao-livre'
+                                          : percentualOcupacao >= 100
+                                            ? 'ocupacao-lotada'
+                                            : 'ocupacao-parcial'
+                                        }`}
+                                      style={{ width: `${percentualOcupacao}%` }}
+                                    />
+                                  </div>
+
+                                  <p className="texto-ocupacao">
+                                    {Math.round(percentualOcupacao)}% ocupado
+                                  </p>
+                                </div>
+
+                                <p>
+                                  Situação: {
+                                    ocupacao >= j.capacidade
+                                      ? 'Lotado'
+                                      : ocupacao > 0
+                                        ? 'Parcialmente ocupado'
+                                        : 'Livre'
+                                  }
+                                </p>
+                              </div>
+                            </article>
+                          )
+                        })
+                    )}
+                  </>
                 )}
               </div>
 
               <button className="botao-cadastrar" onClick={cadastrarJazigo} >  Cadastrar jazigo</button>
-            </div>
-          </section>
-
-        ) : pagina === 'quadras, lotes e sepultamento' ? (
-          /* QUADRAS, LOTES E SEPULTAMENTO */
-          <section>
-            <header className="cabecalho">
-              <div>
-                <p className="subtitulo">GESTÃO DE ACESSOS</p>
-                <h1>Responsáveis</h1>
-                <p className="descricao">Consulte os responsáveis e funcionários cadastrados.</p>
-              </div>
-            </header>
-
-            <div className="cartao">
-              <h2>Responsáveis cadastrados</h2>
             </div>
           </section>
 
